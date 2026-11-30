@@ -328,6 +328,13 @@ jobs:
           IMAGE_REF: ${{ env.LOCAL_IMAGE_REF }}
         run: bash tests/test-orchestrator-qualification.sh
 
+      # The TLS deployments ragtime-rag-orch uses: the Compose overlay and single-node chart,
+      # and the three-node profile as non-root uid 1000 with the suite's own probe.
+      - name: Run the ragtime-rag-orch TLS deployment test
+        env:
+          IMAGE_REF: ${{ env.LOCAL_IMAGE_REF }}
+        run: bash tests/test-orchestrator-tls.sh
+
       - name: Show container logs on test failure
         if: failure()
         run: |

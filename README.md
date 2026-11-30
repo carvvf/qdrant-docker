@@ -178,6 +178,21 @@ becomes `latest`:
 IMAGE_REF=qdrant-custom:local bash tests/test-orchestrator-qualification.sh
 ```
 
+Run the TLS deployments `ragtime-rag-orch` uses. The first is its Compose TLS
+overlay and single-node K3s chart: root with every capability dropped, a
+read-only root filesystem, strict mode, the API key, and a root-owned `0440`
+key under `/qdrant/tls`. Port 6333 must serve HTTPS only, the API must refuse a
+request without the key, and port 6334 must negotiate gRPC over a verified
+handshake. The second is the first node of its three-node profile: uid and gid
+1000 with the storage volume handed to that group, cluster mode with TLS on the
+peer port 6335 and enforced internal authentication, and the suite's own
+`openssl s_client` probe run inside the container. The pull-request and
+publication workflows run it after the native qualification:
+
+```bash
+IMAGE_REF=qdrant-custom:local bash tests/test-orchestrator-tls.sh
+```
+
 Local and CI scans use the newest patch release of Trivy 0.76, at or above
 0.76.1, published as an `aquasec/trivy` image. `scripts/trivy/resolve-version.sh`
 resolves it from the image's Docker Hub tags, ignoring release candidates and
