@@ -103,10 +103,12 @@ The expected checks are:
    rebuild; the candidate and the republished `latest` are scanned anyway.
 3. Build a custom candidate when the Qdrant source revision or Ubuntu runtime
    digest has changed, the active image lacks an Ubuntu package upgrade the
-   build would install (simulated with `apt-get -s upgrade` inside it), the
-   active image was built from another commit of this
-   repository (checked daily and after every push to `master`), the active
-   image has findings, or a manual workflow explicitly requests a rebuild.
+   build would install (simulated with `apt-get -s upgrade` inside it), a file
+   the build can read changed since the commit of this repository the
+   active image was built from (anything but documentation, agent
+   instructions, editor settings and the Renovate configuration; checked
+   daily and after every push to `master`), the active image has findings, or
+   a manual workflow explicitly requests a rebuild.
 4. Build and scan the `linux/amd64` candidate with Trivy.
 5. Start the `linux/amd64` candidate using constraints equivalent to the
    Ragtime Compose service, then verify `/healthz`, `/readyz`, collection CRUD,
