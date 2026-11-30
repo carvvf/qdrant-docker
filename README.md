@@ -166,6 +166,18 @@ the test resources:
 IMAGE_REF=qdrant-custom:local bash tests/test-qdrant-image.sh
 ```
 
+Run the native qualification `ragtime-rag-orch` performs before it deploys a
+store image. It repeats the suite's checks with the suite's container
+restrictions: an executable `/qdrant/entrypoint.sh`, the `openssl` and `timeout`
+commands, and `qdrant --version` matching the version in the
+`org.opencontainers.image.version` label. The pull-request and publication
+workflows run it after the smoke test, so an image the suite would refuse never
+becomes `latest`:
+
+```bash
+IMAGE_REF=qdrant-custom:local bash tests/test-orchestrator-qualification.sh
+```
+
 Local and CI scans use the newest patch release of Trivy 0.76, at or above
 0.76.1, published as an `aquasec/trivy` image. `scripts/trivy/resolve-version.sh`
 resolves it from the image's Docker Hub tags, ignoring release candidates and
