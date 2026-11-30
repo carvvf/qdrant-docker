@@ -104,12 +104,24 @@ wait_until() {
   fail "${description} did not happen in time."
 }
 
-# A verified handshake on 127.0.0.1 that negotiates ALPN h2, as a gRPC client does.
-verified_h2_handshake() {
-  local port="$1" output
-  output="$(openssl s_client -connect "127.0.0.1:${port}" -servername localhost -alpn h2 \
-    -CAfile "${work}/ca.crt" -verify_return_error -verify_ip 127.0.0.1 </dev/null 2>&1)" || return 1
-  grep -q '^ALPN protocol: h2$' <<<"${output}" && grep -q 'Verify return code: 0 (ok)' <<<"${output}"
+# Requires a verified TLS handshake on 127.0.0.1:<port> whose openssl output also matches
+# <pattern>, retrying for up to 30 seconds: a listener can open a moment after the HTTP
+# readiness the other checks wait for, as the peer port once did in CI. When it never
+# succeeds, the last openssl output is shown so the cause is in the log.
+require_handshake() {
+  local description="$1" port="$2" pattern="$3" output=""
+  shift 3
+  for _ in $(seq 1 30); do
+    output="$(openssl s_client -connect "127.0.0.1:${port}" -servername localhost \
+      -CAfile "${work}/ca.crt" -verify_return_error -verify_ip 127.0.0.1 "$@" </dev/null 2>&1 || true)"
+    if grep -q 'Verify return code: 0 (ok)' <<<"${output}" && grep -q -- "${pattern}" <<<"${output}"; then
+      return 0
+    fi
+    sleep 1
+  done
+  printf '%s\n' "[Qdrant TLS] Last openssl output for port ${port}:" >&2
+  tail -n 25 <<<"${output}" >&2
+  fail "${description}"
 }
 
 exercise_collection() {
@@ -169,7 +181,9 @@ case "${status}" in
   *) fail "GET /collections without the API key answered ${status}, not 401 or 403." ;;
 esac
 exercise_collection "${http_port}"
-verified_h2_handshake "${grpc_port}" || fail "6334 did not negotiate gRPC (ALPN h2) over a verified TLS handshake."
+# ALPN h2, as a gRPC client negotiates it.
+require_handshake "6334 did not negotiate gRPC (ALPN h2) over a verified TLS handshake." \
+  "${grpc_port}" '^ALPN protocol: h2$' -alpn h2
 docker rm -f "${NAME}" >/dev/null
 printf '%s\n' "[Qdrant TLS] Single-node TLS (Compose overlay, K3s chart) passed."
 
@@ -231,9 +245,8 @@ https --fail -H "api-key: ${API_KEY}" "https://127.0.0.1:${http_port}/cluster" \
   | jq -e '.result.status == "enabled" and (.result.peers | length) == 1' >/dev/null \
   || fail "GET /cluster does not report cluster mode with one peer."
 exercise_collection "${http_port}"
-openssl s_client -connect "127.0.0.1:${peer_port}" -servername localhost \
-  -CAfile "${work}/ca.crt" -verify_return_error -verify_ip 127.0.0.1 </dev/null 2>&1 \
-  | grep -q 'Verify return code: 0 (ok)' || fail "The peer port 6335 did not complete a verified TLS handshake."
+require_handshake "The peer port 6335 did not complete a verified TLS handshake." \
+  "${peer_port}" 'Verify return code: 0 (ok)'
 printf '%s\n' "[Qdrant TLS] Three-node profile (first node, uid 1000) passed."
 
 printf '%s\n' "[Qdrant TLS] ${IMAGE_REF} serves the suite's TLS deployments."
