@@ -275,6 +275,11 @@ login` and both `skopeo copy` commands through `build/retry.sh` with pauses of 6
 180 and 240 seconds, on top of skopeo's own `--retry-times`, whose pauses last only
 seconds. A repeated copy pushes the same manifest again and skips the blobs already
 uploaded.
+The manifest check after the promotion and the final Trivy scan of the published
+image read GHCR through `build/retry.sh` as well, with pauses of 30, 60, 90 and 120
+seconds, so a GHCR failure right after publication no longer fails a run whose image
+is already published. Trivy writes its report only once a scan completes, and the
+policy check rejects a report that is not one valid document.
 
 Every pull request to `master` starts `pull-request.yml`, which runs
 `build-custom.yml` with the current verified build inputs: build, Trivy scan under the
