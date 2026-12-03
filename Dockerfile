@@ -7,7 +7,7 @@ ARG QDRANT_SOURCE_REVISION
 # UBUNTU_SERIES in tools/lib/build_inputs.sh. This default serves direct builds
 # only, as BuildKit requires a valid default for an ARG used in FROM;
 # tests/test_build_inputs.py keeps it equal to UBUNTU_SERIES.
-ARG UBUNTU_BASE_IMAGE=ubuntu:24.04
+ARG UBUNTU_BASE_IMAGE=ubuntu:26.04
 
 # hadolint ignore=DL3006
 FROM debian:13-slim AS source

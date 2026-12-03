@@ -6,7 +6,7 @@
 # A new LTS release is a reviewed change, with its tests and migration notes: Renovate
 # lists it on the Dependency Dashboard and opens its pull request only once approved.
 # renovate: datasource=docker depName=ubuntu versioning=ubuntu
-UBUNTU_SERIES='24.04'
+UBUNTU_SERIES='26.04'
 
 build_input_error() {
   printf 'Build input error: %s\n' "$1" >&2
