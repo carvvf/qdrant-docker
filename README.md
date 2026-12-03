@@ -266,6 +266,16 @@ After publication, follow the downstream update procedure above, retaining the
 data volumes. A clean rebuild completes successfully; operators remain
 responsible for deploying the published image.
 
+Registry retries: the daily scan pulls the active `latest` image through
+`tools/pull_active_image.sh`. Only the registry's answer that `latest` does not exist
+starts a bootstrap publication; any other pull failure (GHCR unavailable: EOF, 5xx
+answers) is retried up to five times with pauses of 30, 60, 90 and 120 seconds and then
+fails the run, rather than rebuilding an image that exists. The promotion runs `skopeo
+login` and both `skopeo copy` commands through `build/retry.sh` with pauses of 60, 120,
+180 and 240 seconds, on top of skopeo's own `--retry-times`, whose pauses last only
+seconds. A repeated copy pushes the same manifest again and skips the blobs already
+uploaded.
+
 Every pull request to `master` starts `pull-request.yml`, which runs
 `build-custom.yml` with the current verified build inputs: build, Trivy scan under the
 publication vulnerability policy, and the runtime test of the `linux/amd64` candidate.

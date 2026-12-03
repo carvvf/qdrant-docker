@@ -101,6 +101,9 @@ The expected checks are:
 2. Scan the active GHCR `latest` image and retain the report, unless a
    build-input signal in item 3 (or a manual request) already requires a
    rebuild; the candidate and the republished `latest` are scanned anyway.
+   Only the registry's answer that `latest` does not exist is a bootstrap; an
+   active image that cannot be read (GHCR unavailable) fails the run after
+   retries instead of starting a rebuild.
 3. Build a custom candidate when the Qdrant source revision or Ubuntu runtime
    digest has changed, the active image lacks an Ubuntu package upgrade the
    build would install (simulated with `apt-get -s upgrade` inside it), a file
