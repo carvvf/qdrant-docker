@@ -16,6 +16,8 @@ UBUNTU_SERIES = re.search(
     (REPO_ROOT / "tools" / "lib" / "build_inputs.sh").read_text(encoding="utf-8"),
     re.MULTILINE,
 ).group(1)
+# The next LTS release, two years later: what a move to another release edits UBUNTU_SERIES to.
+NEXT_UBUNTU_SERIES = f"{int(UBUNTU_SERIES.split('.')[0]) + 2}.04"
 QDRANT_DIGEST = "sha256:" + "a" * 64
 UBUNTU_DIGEST = "sha256:" + "b" * 64
 SOURCE_COMMIT = "c" * 40
@@ -192,23 +194,23 @@ class BuildInputTests(unittest.TestCase):
         shutil.copytree(REPO_ROOT / "tools", tools)
         library = tools / "lib" / "build_inputs.sh"
         pinned = f"UBUNTU_SERIES='{UBUNTU_SERIES}'"
-        library.write_text(library.read_text(encoding="utf-8").replace(pinned, "UBUNTU_SERIES='26.04'"), encoding="utf-8")
+        library.write_text(library.read_text(encoding="utf-8").replace(pinned, f"UBUNTU_SERIES='{NEXT_UBUNTU_SERIES}'"), encoding="utf-8")
 
         result = self.invoke("build_local_image.sh", tools_dir=tools)
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn(f"Ubuntu 26.04 is required; resolved {UBUNTU_SERIES}.", result.stderr)
+        self.assertIn(f"Ubuntu {NEXT_UBUNTU_SERIES} is required; resolved {UBUNTU_SERIES}.", result.stderr)
         self.assertFalse(any(call[:2] == ["docker", "build"] for call in self.calls()))
 
-        self.state["ubuntu_version"] = "26.04"
+        self.state["ubuntu_version"] = NEXT_UBUNTU_SERIES
         result = self.invoke("build_local_image.sh", tools_dir=tools)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn(["docker", "pull", "--platform", "linux/amd64", "ubuntu:26.04"], self.calls())
+        self.assertIn(["docker", "pull", "--platform", "linux/amd64", "ubuntu:" + NEXT_UBUNTU_SERIES], self.calls())
         build = next(call for call in self.calls() if call[:2] == ["docker", "build"])
-        self.assertIn("UBUNTU_SERIES=26.04", build)
+        self.assertIn("UBUNTU_SERIES=" + NEXT_UBUNTU_SERIES, build)
 
         result = self.invoke(tools_dir=tools)
         self.assertEqual(result.returncode, 0, result.stderr)
-        self.assertIn("ubuntu_series=26.04", result.stdout.splitlines())
+        self.assertIn("ubuntu_series=" + NEXT_UBUNTU_SERIES, result.stdout.splitlines())
 
     def test_wrong_ubuntu_release_aborts_before_build(self):
         self.state["ubuntu_version"] = "22.04"
