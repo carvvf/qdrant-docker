@@ -35,7 +35,7 @@ RUN test -n "${QDRANT_SOURCE_REF}" \
     && printf '%s\n' "${actual_revision}" > /qdrant-source-revision
 
 # Keep this toolchain aligned with the upstream Qdrant v1.19 build definition.
-FROM lukemathwalker/cargo-chef:latest-rust-1.100.0-bookworm AS chef
+FROM lukemathwalker/cargo-chef:latest-rust-1.100.1-bookworm AS chef
 WORKDIR /qdrant
 
 FROM chef AS planner
