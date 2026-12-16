@@ -128,12 +128,15 @@ LABEL io.github.carvvf.qdrant-docker.runtime.base.digest="${UBUNTU_BASE_DIGEST}"
 ARG CACHEBUST=unknown
 
 ENV DEBIAN_FRONTEND=noninteractive
+# Ubuntu ships Pebble outside dpkg, so apt upgrades cannot patch its embedded Go runtime.
+# Qdrant starts through entrypoint.sh and does not use Pebble.
 # hadolint ignore=DL3008
 RUN --mount=type=bind,source=build/retry.sh,target=/mnt/retry.sh \
     sh /mnt/retry.sh apt-get update --error-on=any \
     && sh /mnt/retry.sh apt-get upgrade -y \
     && sh /mnt/retry.sh apt-get install -y --no-install-recommends ca-certificates libunwind8 tzdata \
-    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/*
+    && rm -rf /var/lib/apt/lists/* /var/cache/apt/archives/* \
+    && rm -f /usr/bin/pebble
 
 COPY --from=builder /qdrant/qdrant-bin /qdrant/qdrant
 COPY --from=builder /qdrant/qdrant.spdx.json /qdrant/qdrant.spdx.json
